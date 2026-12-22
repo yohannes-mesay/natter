@@ -1,0 +1,22 @@
+# dependencies
+node_modules/
+
+# next
+.next/
+out/
+next-env.d.ts
+
+# secrets: never commit these
+.env
+.env.*
+!.env.example
+
+# local database (PGlite dev mode) and test artifacts
+.data/
+test-results/
+playwright-report/
+
+# misc
+.DS_Store
+*.log
+*.tsbuildinfo
