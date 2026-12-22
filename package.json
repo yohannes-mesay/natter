@@ -16,7 +16,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/migrate.ts",
     "keys:generate": "tsx scripts/generate-secrets.ts",
-    "keys:rotate": "tsx scripts/rotate-key.ts"
+    "keys:rotate": "tsx scripts/rotate-key.ts",
+    "account:reset": "tsx scripts/reset-password.ts"
   },
   "dependencies": {
     "@fontsource-variable/source-serif-4": "^5.3.2",

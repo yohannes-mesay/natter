@@ -57,7 +57,7 @@ export function describeError(e: unknown): string {
       case "wrong_password":
         return "That password isn't right.";
       case "invalid_code":
-        return "That recovery code didn't work. Check it and try again.";
+        return "That username and recovery code don't match. Check both: the username is the one you chose at setup.";
       case "bad_setup_token":
         return "That setup token isn't right. It's the SETUP_TOKEN from your server's settings.";
       case "already_set_up":

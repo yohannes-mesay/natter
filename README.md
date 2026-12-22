@@ -76,6 +76,11 @@ Check that Vercel's terms cover personal use on the plan you pick. Neon's free p
 - **Deleting** moves a page to the trash for 30 days.
 - **Devices.** *Settings → Devices* lists where you're signed in and lets you sign any of them out.
 
+## Forgot your password?
+
+- **With a recovery code:** on the sign-in screen choose *Forgot your password?*, then enter your username and one of your 8 codes. Each code works once.
+- **Without one:** on your computer, put the same `DATABASE_URL` and `AUTH_PEPPER` as your site in `.env.local`, then run `npm run account:reset`. It shows your username, sets a new password (and PIN if you like), and signs out every device. It needs the database and the pepper, so it opens no new way in.
+
 ## Backups
 
 Your real backup is a file you keep, because Neon's free plan keeps only a short history (about 6 hours when this was written; check [Neon's plans page](https://neon.com/docs/introduction/plans) for the current number).
