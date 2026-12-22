@@ -431,6 +431,88 @@ test("restoring a backup file brings pages back with their original dates, and t
   await expect(page.getByText(/isn't a Natter backup/)).toBeVisible();
 });
 
+/** Makes Chrome see the S-Pen over a spot on the page: the same pointer events a real pen sends. */
+async function penOver(page: Page, x: number, y: number) {
+  const cdp = await page.context().newCDPSession(page);
+  for (const [dx, type] of [[0, "mouseMoved"], [6, "mouseMoved"]] as const) {
+    await cdp.send("Input.dispatchMouseEvent", { type, x: x + dx, y, pointerType: "pen" });
+  }
+  return cdp;
+}
+
+test("S-Pen writing that runs onto the next row stays one line; deliberate new lines stay", async ({ page, context }) => {
+  await page.goto("/");
+  const box = editor(page);
+  await expect(box).toBeVisible();
+  await box.click();
+  const r = (await box.boundingBox())!;
+  const cdp = await penOver(page, r.x + 40, r.y + 30);
+
+  // Samsung hands over a written sentence that wrapped onto a second row.
+  await cdp.send("Input.insertText", { text: "The quick brown\nfox jumps" });
+  await expect(box).toHaveValue("The quick brown fox jumps");
+  // Carrying on, on yet another row.
+  await cdp.send("Input.insertText", { text: "\nover the dog" });
+  await expect(box).toHaveValue("The quick brown fox jumps over the dog");
+
+  // A new line on purpose: the ↵ button that appears while the pen is in use, then more writing.
+  await page.getByRole("button", { name: "New line" }).click();
+  await cdp.send("Input.insertText", { text: "Second line" });
+  await expect(box).toHaveValue("The quick brown fox jumps over the dog\nSecond line");
+  // The Enter key too.
+  await page.keyboard.press("Enter");
+  await cdp.send("Input.insertText", { text: "Third" });
+  await expect(box).toHaveValue("The quick brown fox jumps over the dog\nSecond line\nThird");
+  // Pasted lines keep their line breaks.
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: ORIGIN });
+  await page.evaluate(() => navigator.clipboard.writeText("\npasted one\npasted two"));
+  await page.keyboard.press("Control+V");
+  await expect(box).toHaveValue("The quick brown fox jumps over the dog\nSecond line\nThird\npasted one\npasted two");
+
+  // There's always room to write below the last line, and a pen touching there reaches the text box.
+  const room = await box.evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+    const pad = parseFloat(getComputedStyle(el).paddingBottom);
+    const x = rect.left + rect.width / 2;
+    const y = rect.bottom - pad / 2;
+    window.scrollTo(0, window.scrollY + rect.bottom - window.innerHeight * 0.75);
+    const after = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(x, after.bottom - pad / 2);
+    return { pad, viewport: window.innerHeight, hitsBox: hit === el, y };
+  });
+  expect(room.pad).toBeGreaterThan(room.viewport * 0.35);
+  expect(room.hitsBox).toBe(true);
+
+  await expect(saved(page)).toBeVisible();
+  const bodies = (await listNotes(page)).map((n) => n.payload?.body);
+  expect(bodies).toContain("The quick brown fox jumps over the dog\nSecond line\nThird\npasted one\npasted two");
+
+  // Without the pen (a keyboard, or voice typing), line breaks are left exactly as they come.
+  const fresh = await context.newPage();
+  await fresh.goto("/");
+  await editor(fresh).click();
+  const cdp2 = await fresh.context().newCDPSession(fresh);
+  await cdp2.send("Input.insertText", { text: "line one\nline two" });
+  await expect(editor(fresh)).toHaveValue("line one\nline two");
+  await fresh.close();
+});
+
+test("the pen check shows what the phone sends, without showing the words", async ({ page }) => {
+  await unlockViaApi(page);
+  await page.goto("/settings");
+  await page.getByText("Pen check (if writing doesn't behave)").click();
+  const practice = page.getByLabel("Pen practice box");
+  await practice.click();
+  const r = (await practice.boundingBox())!;
+  const cdp = await penOver(page, r.x + 20, r.y + 20);
+  await cdp.send("Input.insertText", { text: "Secret words\nhere" });
+  const log = page.getByLabel("What the phone sent");
+  await expect(log).toContainText("beforeinput insertText");
+  await expect(log).toContainText('"aaaaaa·aaaaa⏎aaaa"');
+  await expect(log).toContainText(/pen (over|move) hovering/);
+  await expect(log).not.toContainText("Secret");
+});
+
 test("a recovery code resets the password once, and only once", async ({ browser }) => {
   expect(recoveryCodes.length).toBeGreaterThan(0);
   const code = recoveryCodes[0]!;

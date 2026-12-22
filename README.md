@@ -81,6 +81,12 @@ Check that Vercel's terms cover personal use on the plan you pick. Neon's free p
 - **With a recovery code:** on the sign-in screen choose *Forgot your password?*, then enter your username and one of your 8 codes. Each code works once.
 - **Without one:** on your computer, put the same `DATABASE_URL` and `AUTH_PEPPER` as your site in `.env.local`, then run `npm run account:reset`. It shows your username, sets a new password (and PIN if you like), and signs out every device. It needs the database and the pepper, so it opens no new way in.
 
+## Writing with the S-Pen
+
+Turn on Samsung's *S Pen to text* (phone Settings → Advanced features → S Pen → S Pen to text) and write straight onto the page. When a sentence reaches the edge, carry on on the next row: it stays one line. For a new line on purpose, tap **↵** in the bottom bar (it appears while you use the pen) or Enter on Samsung's handwriting toolbar. Pasted text, the keyboard and voice typing keep their line breaks. You can switch this off in *Settings → Writing with the S-Pen*.
+
+If writing doesn't behave, *Settings → Writing with the S-Pen → Pen check* lists exactly what the phone sends, with every letter shown as `a`.
+
 ## Backups
 
 Your real backup is a file you keep, because Neon's free plan keeps only a short history (about 6 hours when this was written; check [Neon's plans page](https://neon.com/docs/introduction/plans) for the current number).

@@ -10,7 +10,7 @@ import type { NoteView } from "@/lib/note";
 import { AppFrame, TopBar, Toolbar } from "./Chrome";
 import { Icon } from "./Icon";
 import { LockScreen } from "./LockScreen";
-import { PaperEditor } from "./PaperEditor";
+import { PaperEditor, insertNewLine } from "./PaperEditor";
 
 /** One existing page. Locked means this screen shows nothing but the PIN pad. */
 export function PageView({ id }: { id: string }) {
@@ -104,6 +104,7 @@ function OpenPage({ note }: { note: NoteView }) {
       </PaperEditor>
       <Toolbar
         current="pages"
+        onNewLine={() => insertNewLine(taRef.current, editor.onChange)}
         extra={
           <button type="button" className="icon-btn" onClick={() => void trash()} aria-label="Move to trash" title="Move to trash">
             <Icon name="trash" />

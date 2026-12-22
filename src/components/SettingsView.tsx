@@ -11,6 +11,7 @@ import { useSession } from "@/client/SessionProvider";
 import { AppFrame, TopBar, Toolbar } from "./Chrome";
 import { pinRisk } from "./AuthForms";
 import { LockScreen } from "./LockScreen";
+import { PenCheck } from "./PenCheck";
 
 interface Device {
   id: string;
@@ -58,6 +59,32 @@ export function SettingsView({ pinMaxAttempts }: { pinMaxAttempts: number }) {
               <option value="dark">Night ink</option>
             </select>
           </label>
+        </section>
+
+        <section>
+          <h2>Writing with the S-Pen</h2>
+          <label className="toggle">
+            <span>
+              Keep pen writing on one line
+              <small>When a sentence reaches the edge and you carry on on the next row, it continues as one line. For a new line, tap ↵ in the bottom bar or Enter on Samsung&apos;s handwriting toolbar.</small>
+            </span>
+            <input type="checkbox" checked={prefs.penFlow} onChange={(e) => setPrefs({ penFlow: e.target.checked })} />
+          </label>
+          <details className="fold">
+            <summary>How to write on the page with the pen</summary>
+            <ul className="tips">
+              <li>
+                Turn on <strong>S Pen to text</strong>: phone Settings → Advanced features → S Pen → S Pen to text. Then simply write on the page; it becomes typed words.
+              </li>
+              <li>Write anywhere on the empty part of the page; there&apos;s always room below your last line.</li>
+              <li>Scratch out words to delete them. Samsung shows its other gestures if you press and hold &ldquo;Use handwriting gestures&rdquo; in its handwriting settings.</li>
+              <li>Joined two lines you meant to keep apart? Put the cursor between them and tap ↵.</li>
+            </ul>
+          </details>
+          <details className="fold">
+            <summary>Pen check (if writing doesn&apos;t behave)</summary>
+            <PenCheck />
+          </details>
         </section>
 
         <section>

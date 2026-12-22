@@ -13,9 +13,14 @@ export interface Prefs {
   spellcheck: boolean;
   /** A gentle line of text on blank pages. Off by default; some people want a blank page. */
   prompts: boolean;
+  /**
+   * Writing with the S-Pen: when a sentence reaches the edge and you carry on on the next row, it stays
+   * one line instead of getting a line break. A new line is something you ask for (↵ or Enter).
+   */
+  penFlow: boolean;
 }
 
-const DEFAULTS: Prefs = { theme: "system", ruled: true, spellcheck: false, prompts: false };
+const DEFAULTS: Prefs = { theme: "system", ruled: true, spellcheck: false, prompts: false, penFlow: true };
 const KEY = "natter:prefs";
 
 let cache: Prefs = DEFAULTS;

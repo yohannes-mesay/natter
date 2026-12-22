@@ -176,6 +176,9 @@ a {
   padding: 0;
   caret-color: var(--accent);
   overflow: hidden; /* it grows with its text instead of scrolling inside itself */
+  field-sizing: content;
+  /* Room to write below the last line. It belongs to the text box, so the S-Pen can always write there. */
+  padding-bottom: 42dvh;
   font-optical-sizing: auto;
 }
 .editor::placeholder {
@@ -446,6 +449,45 @@ a {
   border: 1px solid var(--rule-strong);
   background: var(--sheet);
   padding: 0 0.6rem;
+}
+
+.fold {
+  margin-top: 0.6rem;
+  border-top: 1px solid var(--rule);
+  padding-top: 0.6rem;
+}
+.fold summary {
+  cursor: pointer;
+  min-height: 2.4rem;
+  display: flex;
+  align-items: center;
+  color: var(--ink-soft);
+}
+.tips {
+  margin: 0.4rem 0 0.6rem;
+  padding-left: 1.2rem;
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+}
+.tips li {
+  margin: 0.35rem 0;
+}
+.pen-box {
+  font-family: var(--serif);
+  font-size: var(--fs);
+  line-height: var(--lh);
+  min-height: 9rem;
+}
+.pen-log {
+  max-height: 16rem;
+  overflow: auto;
+  margin: 0;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.6rem;
+  background: var(--paper);
+  font-size: 0.75rem;
+  white-space: pre-wrap;
 }
 
 /* ───────────── pages list ───────────── */

@@ -28,6 +28,7 @@ export default defineConfig({
     reuseExistingServer: false,
     env: {
       DATABASE_URL: "pglite://.data/e2e/db",
+      DATABASE_URL_UNPOOLED: "pglite://.data/e2e/db", // never the real database from .env.local
       APP_ORIGIN: ORIGIN,
       NOTES_KEYS: JSON.stringify({ "1": Buffer.alloc(32, 7).toString("base64") }),
       NOTES_KEY_ACTIVE: "1",

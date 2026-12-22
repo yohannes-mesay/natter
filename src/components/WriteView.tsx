@@ -10,7 +10,7 @@ import type { NoteView } from "@/lib/note";
 import { composeShare } from "@/lib/share";
 import { AppFrame, TopBar, Toolbar } from "./Chrome";
 import { LockScreen } from "./LockScreen";
-import { PaperEditor } from "./PaperEditor";
+import { PaperEditor, insertNewLine } from "./PaperEditor";
 
 const CONTINUE_WINDOW_MS = 2 * 60 * 60 * 1000;
 
@@ -148,7 +148,12 @@ export function WriteView({ init }: { init?: EditorInit }) {
         ) : null}
       </PaperEditor>
 
-      <Toolbar current="write" onNew={() => void editor.newPage().then(() => taRef.current?.focus())} onQuote={() => void pasteAsQuote()} />
+      <Toolbar
+        current="write"
+        onNew={() => void editor.newPage().then(() => taRef.current?.focus())}
+        onQuote={() => void pasteAsQuote()}
+        onNewLine={() => insertNewLine(taRef.current, editor.onChange)}
+      />
       {toast ? <div className="toast" role="status">{toast}</div> : null}
       {showPin ? <LockScreen modal onClose={() => setShowPin(false)} /> : null}
     </AppFrame>
