@@ -7,7 +7,7 @@ import { GET as listDevices } from "@/app/api/devices/route";
 import { POST as changePassword } from "@/app/api/account/password/route";
 import { POST as changePin } from "@/app/api/account/pin/route";
 import { POST as newRecoveryCodes } from "@/app/api/account/recovery-codes/route";
-import { GET as exportAll } from "@/app/api/export/route";
+import { POST as exportAll } from "@/app/api/export/route";
 import { POST as importPage } from "@/app/api/import/route";
 import { POST as login } from "@/app/api/login/route";
 import { POST as logout } from "@/app/api/logout/route";
@@ -180,7 +180,7 @@ describe("the lock (Level 2) at the HTTP level", () => {
       [putNote, "PUT", `/api/notes/${id}`, { id }, { baseVersion: 1, payload: buildPayload("edit") }],
       [deleteNote, "DELETE", `/api/notes/${id}`, { id }, undefined],
       [restoreNote, "POST", `/api/notes/${id}/restore`, { id }, undefined],
-      [exportAll, "GET", "/api/export", undefined, undefined],
+      [exportAll, "POST", "/api/export", undefined, { password: OWNER.password }],
       [listDevices, "GET", "/api/devices", undefined, undefined],
     ] as const) {
       const r = await b.call(h, m, p, { params: params as never, body });
@@ -382,10 +382,15 @@ describe("pages over HTTP", () => {
 
   it("exports everything as JSON or Markdown", async () => {
     const b = await signedInOwner();
-    const json = await b.call(exportAll, "GET", "/api/export");
+    // Your whole notebook in one file: it needs the password, not just an open lock.
+    expect((await b.call(exportAll, "POST", "/api/export", { body: {} })).status).toBe(400);
+    const wrong = await b.call(exportAll, "POST", "/api/export", { body: { password: "a guess" } });
+    expect(wrong.status).toBe(403);
+    expect(JSON.stringify(wrong.data)).not.toContain("payload");
+    const json = await b.call(exportAll, "POST", "/api/export", { body: { password: OWNER.password } });
     expect(json.headers.get("content-disposition")).toContain("natter-export-");
     expect(json.data.notes.length).toBeGreaterThan(0);
-    const md = await b.call(exportAll, "GET", "/api/export?format=md");
+    const md = await b.call(exportAll, "POST", "/api/export", { body: { password: OWNER.password, format: "md" } });
     expect(md.headers.get("content-type")).toContain("markdown");
     expect(typeof md.data).toBe("string");
   });

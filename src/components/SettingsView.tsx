@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { api, describeError } from "@/client/api";
+import { ApiFailure, api, describeError } from "@/client/api";
 import { addFingerprint, fingerprintSupported, type Passkey } from "@/client/passkey";
 import { setPrefs, usePrefs } from "@/client/prefs";
 import { loadNotes } from "@/client/notes-store";
@@ -85,18 +85,13 @@ export function SettingsView({ pinMaxAttempts }: { pinMaxAttempts: number }) {
 
         <section>
           <h2>Backup &amp; trash</h2>
-          <p>Your real backup is a download you keep yourself. These contain all your pages as readable text, so store them somewhere private.</p>
-          <div className="row">
-            <a className="btn" href="/api/export" download>
-              Download everything (JSON)
-            </a>
-            <a className="btn" href="/api/export?format=md" download>
-              Download as one Markdown file
-            </a>
+          <p>Your real backup is a file you keep yourself. It holds all your pages as readable text, so keep it somewhere private, and delete copies you don&apos;t need.</p>
+          <Download />
+          <p>
             <Link className="btn" href="/trash">
               Trash
             </Link>
-          </div>
+          </p>
           <Restore />
         </section>
 
@@ -214,6 +209,73 @@ function Fingerprint() {
         </form>
       )}
     </div>
+  );
+}
+
+const FORMATS = [
+  { id: "json", label: "Everything (can be restored)" },
+  { id: "html", label: "Readable web page" },
+  { id: "md", label: "Markdown, for other note apps" },
+] as const;
+
+/** Downloads the whole notebook. Asks for the password, so an unlocked phone alone isn't enough. */
+function Download() {
+  const f = useFormState();
+  const [format, setFormat] = useState<(typeof FORMATS)[number]["id"]>("json");
+
+  async function download(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const password = String(new FormData(form).get("password") ?? "");
+    f.setBusy(true);
+    f.setMessage(null);
+    try {
+      const res = await fetch("/api/export", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "content-type": "application/json", "x-natter-activity": "1" },
+        body: JSON.stringify({ password, format }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        throw new ApiFailure(res.status, data?.error ?? "error", data);
+      }
+      const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? `natter-export.${format}`;
+      const url = URL.createObjectURL(await res.blob());
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      form.reset();
+      f.setMessage({ text: `Downloaded ${name}.`, ok: true });
+    } catch (err) {
+      f.setMessage({ text: describeError(err), ok: false });
+    }
+    f.setBusy(false);
+  }
+
+  return (
+    <form onSubmit={(e) => void download(e)} className="stack">
+      <div className="field">
+        <label htmlFor="export-format">What to download</label>
+        <select id="export-format" className="input" value={format} onChange={(e) => setFormat(e.target.value as typeof format)}>
+          {FORMATS.map((x) => (
+            <option key={x.id} value={x.id}>
+              {x.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="field">
+        <label htmlFor="export-password">Your password</label>
+        <input id="export-password" name="password" type="password" className="input" autoComplete="current-password" required />
+      </div>
+      <Message m={f.message} />
+      <button className="btn" disabled={f.busy}>
+        {f.busy ? "Preparing…" : "Download"}
+      </button>
+    </form>
   );
 }
 

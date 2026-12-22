@@ -85,7 +85,7 @@ Check that Vercel's terms cover personal use on the plan you pick. Neon's free p
 
 Your real backup is a file you keep, because Neon's free plan keeps only a short history (about 6 hours when this was written; check [Neon's plans page](https://neon.com/docs/introduction/plans) for the current number).
 
-- *Settings → Backup & trash* → **Download everything (JSON)** (or one Markdown file to read anywhere).
+- *Settings → Backup & trash*: choose **Everything** (restorable), a **readable web page** or **Markdown**, enter your password, and tap **Download**. The password is asked every time, so someone holding your unlocked phone can't take the whole notebook.
 - *Settings → Restore from a backup* puts the pages back with their original dates. It never changes a page that is already there, so restoring the same file twice is safe.
 - The downloaded file is **readable text**, not encrypted. Keep it somewhere private.
 

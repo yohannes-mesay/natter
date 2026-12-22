@@ -1,7 +1,9 @@
 import { now } from "@/server/clock";
 import { asMarkdown, asWebPage } from "@/server/export";
-import { route } from "@/server/http";
+import { z } from "zod";
+import { readJson, route } from "@/server/http";
 import { listNotes, type NoteView } from "@/server/notes";
+import { requirePassword } from "@/server/reauth";
 
 const FORMATS = {
   json: { ext: "json", type: "application/json; charset=utf-8" },
@@ -9,13 +11,19 @@ const FORMATS = {
   html: { ext: "html", type: "text/html; charset=utf-8" },
 } as const;
 
+const body = z.object({ password: z.string().max(200), format: z.enum(["json", "md", "html"]).default("json") });
+
 /**
  * Your real backup: every page, decrypted, as one download. JSON keeps everything and can be restored;
- * ?format=html is a readable copy for any browser, ?format=md is for other note apps. Needs the lock open.
+ * "html" is a readable copy for any browser, "md" is for other note apps.
+ *
+ * It hands over everything at once, so it asks for the password as well as an open lock: someone
+ * holding your unlocked phone can read what's on screen, but can't walk away with the whole notebook.
+ * Wrong passwords are slowed down.
  */
-export const GET = route("unlocked", async ({ req, db, auth }) => {
-  const asked = new URL(req.url).searchParams.get("format") ?? "json";
-  const format = asked === "md" || asked === "html" ? asked : "json";
+export const POST = route("unlocked", async ({ req, db, auth }) => {
+  const { password, format } = await readJson(req, body);
+  await requirePassword(db, auth!.user, password);
   const all: NoteView[] = [];
   let cursor: string | null = null;
   do {

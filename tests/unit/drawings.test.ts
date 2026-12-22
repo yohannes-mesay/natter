@@ -4,7 +4,7 @@ import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getDb, type Db } from "@/db";
 import { meta, notes, noteVersions, sessions, users } from "@/db/schema";
-import { GET as exportAll } from "@/app/api/export/route";
+import { POST as exportAll } from "@/app/api/export/route";
 import { GET as getNoteRoute, PUT as putNote } from "@/app/api/notes/[id]/route";
 import { GET as versionsRoute } from "@/app/api/notes/[id]/versions/route";
 import { GET as versionRoute } from "@/app/api/notes/[id]/versions/[version]/route";
@@ -364,17 +364,17 @@ describe("over HTTP", () => {
     const body = `<img src=x onerror=alert(1)> my plan\n☐ first step\n☑ done step\n> quoted\nhttps://example.com/a?b=1&c=2`;
     await call(token, putNote, "PUT", `/api/notes/${id}`, { id }, { baseVersion: 0, payload: page(body, [makeDrawing("d1", [squiggle(), boxItem("<script>alert(1)</script>")])]) });
 
-    const json = await call(token, exportAll, "GET", "/api/export");
+    const json = await call(token, exportAll, "POST", "/api/export", undefined, { password: "password-1234" });
     expect(json.data.notes[0].payload.blocks[0].items).toHaveLength(2);
 
-    const html = await call(token, exportAll, "GET", "/api/export?format=html");
+    const html = await call(token, exportAll, "POST", "/api/export", undefined, { password: "password-1234", format: "html" });
     expect(html.headers.get("content-disposition")).toMatch(/attachment; filename="natter-export-.*\.html"/);
     expect(html.data).toContain("<svg");
     expect(html.data).toContain("&lt;img src=x onerror=alert(1)&gt; my plan");
     expect(html.data).toContain('href="https://example.com/a?b=1&amp;c=2"');
     expect(html.data).not.toMatch(/<script|<img src=x/);
 
-    const md = await call(token, exportAll, "GET", "/api/export?format=md");
+    const md = await call(token, exportAll, "POST", "/api/export", undefined, { password: "password-1234", format: "md" });
     expect(md.data).toContain("- [ ] first step\n- [x] done step");
     expect(md.data).toContain("](data:image/svg+xml;base64,");
     expect(md.data).not.toContain("![drawing](d1)");
