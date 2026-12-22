@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { migrate } from "drizzle-orm/pglite/migrator";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb, type Db } from "@/db";
 import { meta, notes, sessions, users } from "@/db/schema";
@@ -134,6 +135,29 @@ describe("a bad connection", () => {
     expect(await phone.do((s) => s.drainOutbox())).toBe(0);
     expect(await phone.do((s) => s.drainOutbox())).toBe(0);
     expect(await bodies()).toEqual(["on the train, longer"]);
+  });
+});
+
+describe("the 20-minute lock", () => {
+  it("saves, retries and the goodbye save never keep it open; only the person does", async () => {
+    const phone = await device("phone");
+    const until = new Date(Date.now() + 60_000);
+    await db.update(sessions).set({ unlockedUntil: until }).where(eq(sessions.id, phone.sessionId));
+    const lockAt = async () => (await db.select().from(sessions).where(eq(sessions.id, phone.sessionId)))[0]!.unlockedUntil.getTime();
+
+    const id = randomUUID();
+    expect(await phone.do((s) => s.saveNote(input(id, "words")))).toMatchObject({ status: "saved" });
+    // A page that can't be sent stays in the queue and is retried by itself, again and again.
+    weather = "reply lost";
+    await phone.do((s) => s.saveNote(input(id, "words and more", 1)));
+    weather = "good";
+    await phone.do((s) => s.drainOutbox());
+    await phone.do((s) => s.drainOutbox());
+    await phone.do((s) => s.sendBeforeLeaving(input(id, "words and more, then hidden", 1)));
+    await new Promise((r) => setTimeout(r, 50));
+
+    expect(sent.length).toBeGreaterThanOrEqual(3);
+    expect(await lockAt()).toBe(until.getTime());
   });
 });
 

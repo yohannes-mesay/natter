@@ -497,6 +497,30 @@ test("S-Pen writing that runs onto the next row stays one line; deliberate new l
   await fresh.close();
 });
 
+test("writing with the pen keeps the lock open; stopping lets it close on time, even with saves going on", async ({ page }) => {
+  await unlockViaApi(page);
+  await page.goto("/");
+  const box = editor(page);
+  await box.click();
+  const r = (await box.boundingBox())!;
+  const cdp = await penOver(page, r.x + 40, r.y + 30);
+  // 14 s of pen writing (no key presses, no taps) against an 8 s lock: it stays open.
+  for (let i = 0; i < 7; i++) {
+    await cdp.send("Input.insertText", { text: `word${i} ` });
+    await page.waitForTimeout(2000);
+  }
+  await expect(page.getByText(/old pages are hidden/i)).toHaveCount(0);
+  expect((await page.request.get("/api/notes")).status()).toBe(200);
+
+  // Then nothing. Saves of what was written still go out, but they don't count as the person being there.
+  const started = Date.now();
+  // On the writing screen a lock doesn't take the page away: it says old pages are hidden.
+  await expect(page.getByText(/old pages are hidden/i)).toBeVisible({ timeout: 30_000 });
+  expect(Date.now() - started).toBeLessThan(20_000);
+  expect((await page.request.get("/api/notes")).status()).toBe(423);
+  await unlockViaApi(page);
+});
+
 test("the pen check shows what the phone sends, without showing the words", async ({ page }) => {
   await unlockViaApi(page);
   await page.goto("/settings");

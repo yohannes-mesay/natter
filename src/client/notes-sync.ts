@@ -124,7 +124,10 @@ async function recogniseOwnSave(e: OutboxEntry, s: Arrived): Promise<SaveResult 
 async function send(e: OutboxEntry): Promise<SaveResult | "retry"> {
   const body = request(e);
   try {
-    const res = await api<{ status: string } & Arrived>("PUT", `/api/notes/${e.id}`, { body, activity: true });
+    // Saves never count as "the user is here": they also run by themselves (retries every 20 s, the save when the
+    // app is hidden), and a page stuck in the queue would then keep the lock open for ever. The session
+    // provider reports real typing and tapping instead.
+    const res = await api<{ status: string } & Arrived>("PUT", `/api/notes/${e.id}`, { body });
     if (res.status === "exists") {
       // An earlier attempt already created the page (the reply was lost). Put the newest text on top.
       const own = await recogniseOwnSave(e, res);
@@ -176,7 +179,7 @@ async function resolveConflict(e: OutboxEntry): Promise<SaveResult> {
   const newId = crypto.randomUUID();
   const payload: NotePayload = { ...e.payload, tags: [...new Set([...e.payload.tags, "conflict-copy"])] };
   try {
-    await api("PUT", `/api/notes/${newId}`, { body: { baseVersion: 0, payload, createdAt: e.createdAt }, activity: true });
+    await api("PUT", `/api/notes/${newId}`, { body: { baseVersion: 0, payload, createdAt: e.createdAt } });
     versions.set(newId, 1);
     drawings.set(newId, revs(payload));
     await outboxRemoveIfSeq(e.id, e.seq);
@@ -209,7 +212,7 @@ export async function sendBeforeLeaving(input: SaveInput): Promise<void> {
       method: "PUT",
       keepalive: new Blob([body]).size <= KEEPALIVE_MAX,
       credentials: "same-origin",
-      headers: { "content-type": "application/json", "x-natter-activity": "1" },
+      headers: { "content-type": "application/json" },
       body,
     }).catch(() => undefined);
   } catch {

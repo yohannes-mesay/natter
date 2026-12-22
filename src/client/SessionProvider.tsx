@@ -13,7 +13,8 @@ import { forgetCachedPages } from "./pwa";
 /**
  * The browser's half of the two security levels.
  *
- *  - Tracks real activity (typing, tapping, scrolling) and tells the server at most every 45 s.
+ *  - Tracks real activity (typing, pen writing, tapping, scrolling) and tells the server at most every 45 s.
+ *    Only this counts: saves and retries that run by themselves never keep the lock open.
  *  - Asks the SERVER whether the lock has closed. The server decides, not this device's clock.
  *  - Covers the screen the moment the app is hidden (the phone's app switcher shows nothing).
  *  - Wipes the decrypted page list from memory when the lock closes.
@@ -122,8 +123,14 @@ export function SessionProvider({ initial, children }: { initial: AuthedState; c
     const mark = () => {
       dirty.current = true;
     };
-    const events = ["keydown", "pointerdown", "touchstart", "wheel", "scroll"] as const;
+    // "input" covers words that arrive without a key press: S-Pen handwriting, dictation, autocorrect.
+    const events = ["keydown", "pointerdown", "touchstart", "wheel", "scroll", "input", "compositionend"] as const;
     events.forEach((e) => window.addEventListener(e, mark, { passive: true, capture: true }));
+    // The S-Pen hovering over the page while you think also means you're there.
+    const markPen = (e: PointerEvent) => {
+      if (e.pointerType === "pen") dirty.current = true;
+    };
+    window.addEventListener("pointermove", markPen, { passive: true, capture: true });
 
     const tick = async () => {
       if (lockedRef.current) return;
@@ -143,6 +150,7 @@ export function SessionProvider({ initial, children }: { initial: AuthedState; c
     const timer = setInterval(() => void tick(), tickEvery);
     return () => {
       events.forEach((e) => window.removeEventListener(e, mark, { capture: true }));
+      window.removeEventListener("pointermove", markPen, { capture: true });
       clearInterval(timer);
     };
   }, [apply, refresh, pingEvery, tickEvery]);
